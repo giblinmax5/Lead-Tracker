@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0F172A">
+<title>CEG Lead Tracker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sans: 'DM Sans', -apple-system, sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+  --bg: #F1F0EB;
+  --card: #FFFFFF;
+  --navy: #0F172A;
+  --blue: #2563EB;
+  --accent: #38BDF8;
+  --border: #E2E0DB;
+  --muted: #94A3B8;
+  --text: #334155;
+  --red: #DC2626;
+  --green: #16A34A;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; min-height: 100dvh; }
+::-webkit-scrollbar { height: 4px; width: 4px; }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+textarea::placeholder, input::placeholder { color: var(--muted); }
+select { -webkit-appearance: none; appearance: none; cursor: pointer; }
+button { font-family: var(--sans); }
+input, textarea, select { font-family: var(--sans); }
+
+/* TOP BAR */
+.topbar {
+  background: var(--navy);
+  padding: 12px 16px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+  -webkit-backdrop-filter: blur(10px);
+}
+.topbar h1 { color: #fff; font-size: 15px; font-weight: 700; letter-spacing: -0.3px; }
+.topbar .tag {
+  background: rgba(56,189,248,0.15); color: #7DD3FC;
+  font-size: 9px; font-weight: 600; padding: 2px 8px; border-radius: 10px;
+  font-family: var(--mono); letter-spacing: 0.5px; margin-left: 8px;
+}
+.btn-add {
+  background: var(--blue); color: #fff; border: none; border-radius: 7px;
+  padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-add.active { background: rgba(255,255,255,0.1); }
+
+/* MAIN */
+.main { max-width: 1200px; margin: 0 auto; padding: 14px 10px 100px; }
+
+/* INTAKE */
+.intake {
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  margin-bottom: 16px; overflow: hidden;
+  animation: slideD 0.2s ease;
+}
+@keyframes slideD { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+.intake-tabs { display: flex; border-bottom: 1px solid var(--border); }
+.intake-tab {
+  flex: 1; padding: 10px; text-align: center; font-size: 13px; font-weight: 600;
+  color: var(--muted); background: transparent; border: none; cursor: pointer;
+  border-bottom: 2px solid transparent; transition: all 0.15s;
+}
+.intake-tab.on { color: var(--navy); background: rgba(15,23,42,0.03); border-bottom-color: var(--navy); }
+
+.intake-body { padding: 14px; }
+.intake-body textarea {
+  width: 100%; min-height: 80px; border: none; resize: vertical;
+  font-size: 14px; color: var(--navy); line-height: 1.6; outline: none; background: transparent;
+}
+.drop-zone {
+  border: 2px dashed var(--border); border-radius: 8px; padding: 24px 16px;
+  text-align: center; cursor: pointer; background: rgba(241,240,235,0.4);
+  transition: border-color 0.2s;
+}
+.drop-zone:active { border-color: var(--accent); }
+.drop-zone .ico { font-size: 26px; margin-bottom: 4px; }
+.drop-zone p { font-size: 13px; color: #64748B; }
+.drop-zone .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+.preview-img { max-width: 100%; max-height: 180px; border-radius: 8px; border: 1px solid var(--border); margin-top: 8px; }
+
+.btn-row { display: flex; gap: 8px; margin-top: 12px; }
+.btn-extract {
+  flex: 1; padding: 11px 16px; background: var(--navy); color: #fff; border: none;
+  border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity 0.15s;
+}
+.btn-extract:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-ghost {
+  padding: 11px 14px; background: transparent; color: #64748B;
+  border: 1px solid var(--border); border-radius: 7px; font-size: 12px; cursor: pointer;
+}
+
+.spinner {
+  width: 20px; height: 20px; border: 2.5px solid var(--border); border-top-color: var(--navy);
+  border-radius: 50%; animation: spin 0.7s linear infinite; margin: 0 auto 6px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* STATS */
+.stats { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.stat {
+  flex: 1 1 90px; background: var(--card); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 12px;
+}
+.stat-num { font-size: 20px; font-weight: 800; font-family: var(--mono); }
+.stat-label { font-size: 9px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-family: var(--mono); margin-top: 1px; }
+
+/* TOOLBAR */
+.toolbar {
+  display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; gap: 6px; margin-bottom: 8px;
+}
+.toolbar-label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; font-family: var(--mono); }
+.toolbar-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+.tb-select, .tb-btn {
+  padding: 5px 8px; background: var(--card); border: 1px solid var(--border);
+  border-radius: 5px; font-size: 11px; font-family: var(--mono); color: #475569; outline: none;
+}
+.tb-btn { cursor: pointer; }
+.tb-btn:active { background: #F1F5F9; }
+.tb-primary { background: var(--navy); color: #fff; border-color: var(--navy); font-weight: 600; }
+
+/* MOBILE CARDS VIEW */
+.lead-cards { display: none; }
+.lead-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px; margin-bottom: 10px; transition: border-color 0.15s;
+}
+.lead-card:active { border-color: var(--accent); }
+.lc-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+.lc-name { font-size: 15px; font-weight: 700; color: var(--navy); }
+.lc-phone { font-size: 12px; color: var(--blue); font-family: var(--mono); margin-top: 2px; }
+.lc-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.lc-tag { font-size: 10px; font-weight: 600; color: #64748B; background: #F1F5F9; padding: 2px 7px; border-radius: 4px; font-family: var(--mono); }
+.lc-notes { font-size: 12px; color: #64748B; line-height: 1.4; margin-top: 6px; }
+.lc-actions { display: flex; gap: 6px; margin-top: 10px; border-top: 1px solid #F1F5F9; padding-top: 10px; }
+.lc-abtn {
+  padding: 6px 12px; border-radius: 5px; border: none; font-size: 11px; font-weight: 600;
+  font-family: var(--mono); cursor: pointer;
+}
+
+/* TABLE VIEW */
+.table-wrap {
+  overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  -webkit-overflow-scrolling: touch;
+}
+table { border-collapse: collapse; width: 100%; min-width: 1000px; }
+th {
+  padding: 9px 10px; text-align: left; font-size: 9px; font-weight: 700;
+  color: #64748B; text-transform: uppercase; letter-spacing: 1px;
+  font-family: var(--mono); background: #F8FAFC;
+  border-bottom: 1.5px solid var(--border); white-space: nowrap;
+  position: sticky; top: 0; z-index: 2;
+}
+td {
+  padding: 8px 10px; font-size: 12px; color: var(--text);
+  border-bottom: 1px solid #F1F5F9; vertical-align: top; line-height: 1.4;
+}
+tr:hover td { background: #FAFAF8; }
+
+.badge {
+  display: inline-block; padding: 2px 7px; border-radius: 4px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
+  font-family: var(--mono); text-transform: uppercase; white-space: nowrap;
+}
+.sys-btn {
+  padding: 3px 8px; border-radius: 4px; border: none; cursor: pointer;
+  font-size: 10px; font-weight: 700; font-family: var(--mono); transition: all 0.15s;
+}
+.edit-input {
+  width: 100%; border: none; border-bottom: 1.5px solid var(--accent);
+  font-size: 12px; font-family: var(--sans); color: var(--navy);
+  padding: 2px 0; outline: none; background: transparent;
+}
+.small-btn {
+  padding: 3px 7px; border-radius: 3px; border: none; font-size: 10px; font-weight: 600;
+  cursor: pointer; font-family: var(--mono);
+}
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(60px);
+  background: var(--navy); color: #fff; padding: 10px 20px; border-radius: 8px;
+  font-size: 13px; font-weight: 600; opacity: 0; transition: all 0.3s ease;
+  z-index: 200; pointer-events: none; box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  white-space: nowrap;
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+/* EMPTY */
+.empty { text-align: center; padding: 32px 20px; color: var(--muted); }
+.empty .ico { font-size: 32px; margin-bottom: 6px; opacity: 0.4; }
+
+/* EDIT MODAL (mobile) */
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 150;
+  display: flex; align-items: flex-end; justify-content: center;
+  -webkit-backdrop-filter: blur(4px);
+}
+.modal {
+  background: var(--card); border-radius: 16px 16px 0 0; width: 100%; max-width: 500px;
+  max-height: 85vh; overflow-y: auto; padding: 20px 16px 32px;
+  animation: slideUp 0.25s ease;
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+.modal label {
+  display: block; font-size: 10px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 1px; font-family: var(--mono);
+  margin-bottom: 4px; margin-top: 12px;
+}
+.modal input, .modal select, .modal textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+  font-size: 14px; color: var(--navy); outline: none; background: #FAFAF8;
+}
+.modal input:focus, .modal select:focus, .modal textarea:focus { border-color: var(--accent); }
+.modal textarea { min-height: 60px; resize: vertical; }
+.modal-btns { display: flex; gap: 8px; margin-top: 16px; }
+.modal-btns button { flex: 1; padding: 10px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; }
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .table-wrap { display: none; }
+  .lead-cards { display: block; }
+  .stats { gap: 6px; }
+  .stat { padding: 8px 10px; }
+  .stat-num { font-size: 18px; }
+}
+@media (min-width: 769px) {
+  .lead-cards { display: none; }
+  .table-wrap { display: block; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div style="display:flex;align-items:center">
+    <h1>CEG Lead Tracker</h1>
+    <span class="tag">AI + SPREADSHEET</span>
+  </div>
+  <button class="btn-add" id="btn-toggle-intake" onclick="toggleIntake()">+ Add Lead</button>
+</div>
+
+<div class="main">
+  <!-- INTAKE -->
+  <div class="intake" id="intake-panel" style="display:none">
+    <div class="intake-tabs">
+      <button class="intake-tab on" id="tab-text" onclick="setMode('text')">Type / Paste</button>
+      <button class="intake-tab" id="tab-screenshot" onclick="setMode('screenshot')">Screenshot</button>
+    </div>
+    <div class="intake-body">
+      <div id="mode-text">
+        <textarea id="input-text" placeholder="Paste a text thread or type what you know...&#10;&#10;Example: &quot;Max texted — Eric needs 2-5K SF warehouse, (320) 292-1402, assign to Jeff&quot;"></textarea>
+      </div>
+      <div id="mode-screenshot" style="display:none">
+        <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+          <div class="ico">📱</div>
+          <p>Tap to upload a screenshot</p>
+          <div class="hint">Or drop an image here — PNG, JPG</div>
+        </div>
+        <input type="file" id="file-input" accept="image/*" capture="environment" style="display:none" onchange="handleFile(this.files[0])">
+        <div id="preview-wrap" style="display:none;text-align:center">
+          <img id="preview-img" class="preview-img" alt="preview">
+          <br><button class="btn-ghost" style="margin-top:6px;font-size:11px;padding:4px 12px" onclick="clearImage()">Remove</button>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-extract" id="btn-extract" onclick="extractLead()">Extract & Add to Spreadsheet →</button>
+        <button class="btn-ghost" onclick="clearInput()">Clear</button>
+      </div>
+      <div id="loading" style="display:none;text-align:center;padding:14px 0">
+        <div class="spinner"></div>
+        <p style="font-size:11px;color:var(--muted)">AI is reading and extracting...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats" id="stats"></div>
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <span class="toolbar-label" id="count-label">Lead Spreadsheet</span>
+    <div class="toolbar-btns">
+      <select class="tb-select" id="filter-status" onchange="render()">
+        <option value="all">All Status</option>
+        <option value="New">New</option>
+        <option value="Pending">Pending</option>
+        <option value="Active">Active</option>
+        <option value="Showing">Showing</option>
+        <option value="Closed">Closed</option>
+        <option value="Lost">Lost</option>
+      </select>
+      <select class="tb-select" id="filter-system" onchange="render()">
+        <option value="all">All</option>
+        <option value="out">Not in System</option>
+        <option value="in">In System</option>
+      </select>
+      <button class="tb-btn" onclick="copyAll()">Copy</button>
+      <button class="tb-btn tb-primary" onclick="exportCSV()">CSV ↓</button>
+    </div>
+  </div>
+
+  <!-- TABLE (desktop) -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th><th>Lead Name</th><th>Phone</th><th>Source</th>
+          <th>Interest / Need</th><th>Broker</th><th>Property</th>
+          <th>Status</th><th style="text-align:center">In System?</th>
+          <th>Notes</th><th style="width:70px"></th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+
+  <!-- CARDS (mobile) -->
+  <div class="lead-cards" id="card-list"></div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-bg" id="modal-bg" style="display:none" onclick="closeModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h3 id="modal-title">Edit Lead</h3>
+    <label>Name</label><input id="m-name">
+    <label>Phone</label><input id="m-phone" type="tel">
+    <label>Email</label><input id="m-email" type="email">
+    <label>Source</label><input id="m-source">
+    <label>Interest / Need</label><input id="m-interest">
+    <label>Broker</label><select id="m-broker"></select>
+    <label>Property</label><select id="m-property"></select>
+    <label>Status</label><select id="m-status"></select>
+    <label>Date</label><input id="m-date">
+    <label>Notes</label><textarea id="m-notes"></textarea>
+    <div class="modal-btns">
+      <button style="background:#F1F5F9;color:#64748B" onclick="closeModal()">Cancel</button>
+      <button style="background:var(--navy);color:#fff" onclick="saveModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── DATA ──────────────────────────────────
+const BROKERS = [
+  "Jeff Salzbrun", "Brian Potratz", "Nicole Langer", "Curran Poganski",
+  "Shannon Farrand", "Emmanuel Woldeyes", "Mike Ruhland", "Brian Lee",
+  "Joseph Nickleson", "Brady Erickson", "Diane Signorelli"
+];
+const PROPERTIES = [
+  "Waite Park Office Space", "Engel's Building, St. Cloud",
+  "Lincoln Ave Warehouse, Sauk Rapids", "The Annex, Sauk Rapids",
+  "Edina HQ", "Recycle Center Space",
+  "7600 147th St, Apple Valley, MN 55124", "Other / TBD"
+];
+const STATUS_MAP = {
+  New: { bg: "#DBEAFE", c: "#1E40AF" },
+  Pending: { bg: "#FEF3C7", c: "#92400E" },
+  Active: { bg: "#D1FAE5", c: "#065F46" },
+  Showing: { bg: "#E9D5FF", c: "#6B21A8" },
+  Closed: { bg: "#D1FAE5", c: "#065F46" },
+  Lost: { bg: "#FEE2E2", c: "#991B1B" },
+};
+
+let leads = [
+  { id:1, date:"3/7/2026", name:"Eric", phone:"(320) 292-1402", email:"", source:"Max (text intro)", interest:"Upgrade space — 2,000–5,000 SF warehouse", broker:"Jeff Salzbrun", property:"Engel's Building, St. Cloud", status:"Pending", inSystem:false, notes:"Max connected via group text Fri 3/7. Jeff at conference, said he'd call Mon. Eric replied 'Sure thing, I look forward to it!' Follow up Mon." },
+  { id:2, date:"3/7/2026", name:"Madi", phone:"(320) 334-1500", email:"", source:"Jack (text intro)", interest:"Photographer — office/studio in Waite Park", broker:"Jeff Salzbrun", property:"Waite Park Office Space", status:"Pending", inSystem:false, notes:"Jack introduced via iMessage Fri 3/7. Madi asked for a phone call. Jeff at conference, will call Mon to set up showing. She replied 'Sounds good.'" },
+  { id:3, date:"3/4/2026", name:"Marty Scherr", phone:"(651) 341-8976", email:"martyscherr@gmail.com", source:"Curran Poganski", interest:"Small mechanic shop", broker:"Curran Poganski", property:"The Annex, Sauk Rapids", status:"Active", inSystem:false, notes:"Called on recycle center. 1121 S Lincoln Ave, Sauk Rapids 56379. Dad was banker at Stearns. Recycle center won't work — Jeff thinking Annex lease." },
+  { id:4, date:"3/4/2026", name:"Austin", phone:"", email:"", source:"Brian Potratz (text intro)", interest:"Office space in Waite Park", broker:"Brian Potratz", property:"Waite Park Office Space", status:"New", inSystem:false, notes:"Brian introduced via RCS 3/4 at 1:01 PM. No response yet. Need phone number." },
+  { id:5, date:"3/4/2026", name:"Wesley", phone:"", email:"", source:"Brian Potratz (text intro)", interest:"Office/warehouse — Just 4 Laffs Entertainment", broker:"Brian Potratz", property:"Other / TBD", status:"New", inSystem:false, notes:"Brian intro'd via SMS 3/4. From Just 4 Laffs Entertainment. Fri PM or Sat AM for viewing. Jeff to coordinate." },
+  { id:6, date:"3/11/2026", name:"Tammy's referral", phone:"(320) 309-8353", email:"", source:"Tammy (text referral)", interest:"Office/retail — see CEG listings", broker:"Curran Poganski", property:"Engel's Building, St. Cloud", status:"New", inSystem:false, notes:"Tammy texted to Curran. Shared Jeff's card, cegspaces.com, Engel's building photo. Need to ID lead name." },
+  { id:7, date:"3/10/2026", name:"Organic Relief Leaf", phone:"", email:"", source:"LOI to Brian Potratz", interest:"Cannabis dispensary — 1,500 SF retail, $15/SF NNN, 5yr", broker:"Brian Potratz", property:"7600 147th St, Apple Valley, MN 55124", status:"Active", inSystem:false, notes:"LOI received 3/10. Landlord: PTT Property LLC. 1,500 SF of 13,120 SF bldg. $15/SF NNN, 2% annual increase. 5yr term + two 5yr renewals. 120-day due diligence for cannabis licensing. 30-day exclusivity. As-is premises. Need executed LOI then draft lease." },
+];
+let nextId = 100;
+let editingDesktopId = null;
+let editingModalId = null;
+
+// ─── HELPERS ──────────────────────────────
+function esc(s) { if (!s) return ''; const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function today() { return new Date().toLocaleDateString('en-US', { month:'numeric', day:'numeric', year:'numeric' }); }
+
+function flash(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function badgeHTML(status) {
+  const s = STATUS_MAP[status] || STATUS_MAP.New;
+  return `<span class="badge" style="background:${s.bg};color:${s.c}">${esc(status)}</span>`;
+}
+
+function sysHTML(lead) {
+  return `<button class="sys-btn" style="background:${lead.inSystem ? '#D1FAE5' : '#FEE2E2'};color:${lead.inSystem ? '#065F46' : '#991B1B'}" onclick="toggleSys(${lead.id})">${lead.inSystem ? 'YES ✓' : 'NO'}</button>`;
+}
+
+function optionsHTML(list, selected, includeBlank) {
+  let h = includeBlank ? '<option value="">—</option>' : '';
+  list.forEach(v => { h += `<option value="${esc(v)}" ${v === selected ? 'selected' : ''}>${esc(v)}</option>`; });
+  return h;
+}
+
+// ─── FILTERS ──────────────────────────────
+function getFiltered() {
+  const fs = document.getElementById('filter-status').value;
+  const fy = document.getElementById('filter-system').value;
+  return leads.filter(l => {
+    if (fs !== 'all' && l.status !== fs) return false;
+    if (fy === 'in' && !l.inSystem) return false;
+    if (fy === 'out' && l.inSystem) return false;
+    return true;
+  });
+}
+
+// ─── RENDER ──────────────────────────────
+function render() {
+  const f = getFiltered();
+  const total = leads.length;
+  const notIn = leads.filter(l => !l.inSystem).length;
+  const inSys = total - notIn;
+
+  // Stats
+  document.getElementById('stats').innerHTML = [
+    { n: total, label: 'Total', accent: '#0F172A', c: '#0F172A' },
+    { n: notIn, label: 'Not in System', accent: '#DC2626', c: '#DC2626' },
+    { n: inSys, label: 'In System', accent: '#16A34A', c: '#16A34A' },
+  ].map(s => `
+    <div class="stat" style="border-left:3px solid ${s.accent}">
+      <div class="stat-num" style="color:${s.c}">${s.n}</div>
+      <div class="stat-label">${s.label}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('count-label').textContent = `Lead Spreadsheet (${f.length})`;
+
+  // Table
+  if (f.length === 0) {
+    document.getElementById('table-body').innerHTML = `<tr><td colspan="11" class="empty"><div class="ico">📋</div><p>${leads.length ? 'No leads match filters' : 'No leads — tap + Add Lead'}</p></td></tr>`;
+    document.getElementById('card-list').innerHTML = `<div class="empty"><div class="ico">📋</div><p>${leads.length ? 'No leads match filters' : 'No leads — tap + Add Lead'}</p></div>`;
+    return;
+  }
+
+  // Desktop table
+  document.getElementById('table-body').innerHTML = f.map(l => {
+    const isEdit = editingDesktopId === l.id;
+    const notes = l.notes || '';
+    const shortNotes = notes.length > 70 ? esc(notes.slice(0, 70)) + '...' : esc(notes);
+    if (isEdit) {
+      return `<tr>
+        <td><input class="edit-input" value="${esc(l.date)}" onchange="upd(${l.id},'date',this.value)" style="width:75px"></td>
+        <td><input class="edit-input" value="${esc(l.name)}" onchange="upd(${l.id},'name',this.value)"></td>
+        <td><input class="edit-input" value="${esc(l.phone)}" onchange="upd(${l.id},'phone',this.value)" style="width:110px"></td>
+        <td><input class="edit-input" value="${esc(l.source)}" onchange="upd(${l.id},'source',this.value)"></td>
+        <td><input class="edit-input" value="${esc(l.interest)}" onchange="upd(${l.id},'interest',this.value)"></td>
+        <td><select class="edit-input" onchange="upd(${l.id},'broker',this.value)">${optionsHTML(BROKERS, l.broker, true)}</select></td>
+        <td><select class="edit-input" onchange="upd(${l.id},'property',this.value)">${optionsHTML(PROPERTIES, l.property, true)}</select></td>
+        <td><select class="edit-input" onchange="upd(${l.id},'status',this.value)">${optionsHTML(Object.keys(STATUS_MAP), l.status, false)}</select></td>
+        <td style="text-align:center">${sysHTML(l)}</td>
+        <td><input class="edit-input" value="${esc(l.notes)}" onchange="upd(${l.id},'notes',this.value)"></td>
+        <td style="text-align:center"><button class="small-btn" style="background:#DBEAFE;color:#1E40AF" onclick="editDesktop(null)">Done</button></td>
+      </tr>`;
+    }
+    return `<tr>
+      <td style="font-family:var(--mono);font-size:11px;white-space:nowrap">${esc(l.date)}</td>
+      <td style="font-weight:600">${esc(l.name)}</td>
+      <td style="font-family:var(--mono);font-size:11px;white-space:nowrap">${l.phone ? '<a href="tel:'+esc(l.phone)+'" style="color:var(--blue);text-decoration:none">'+esc(l.phone)+'</a>' : ''}</td>
+      <td>${esc(l.source)}</td>
+      <td style="max-width:160px">${esc(l.interest)}</td>
+      <td style="font-weight:500;color:#1E40AF">${esc(l.broker)}</td>
+      <td>${esc(l.property)}</td>
+      <td>${badgeHTML(l.status)}</td>
+      <td style="text-align:center">${sysHTML(l)}</td>
+      <td style="max-width:200px;font-size:11px" title="${esc(notes)}">${shortNotes}</td>
+      <td style="text-align:center">
+        <button class="small-btn" style="background:#F1F5F9;color:#475569" onclick="editDesktop(${l.id})">Edit</button>
+        <button class="small-btn" style="background:#FEE2E2;color:#991B1B;margin-left:2px" onclick="del(${l.id})">✕</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  // Mobile cards
+  document.getElementById('card-list').innerHTML = f.map(l => {
+    const notes = l.notes || '';
+    const shortNotes = notes.length > 80 ? esc(notes.slice(0, 80)) + '...' : esc(notes);
+    return `<div class="lead-card">
+      <div class="lc-top">
+        <div>
+          <div class="lc-name">${esc(l.name)}</div>
+          ${l.phone ? '<a href="tel:'+esc(l.phone)+'" class="lc-phone" style="text-decoration:none">'+esc(l.phone)+'</a>' : ''}
+        </div>
+        ${badgeHTML(l.status)}
+      </div>
+      <div class="lc-row">
+        <span class="lc-tag">${esc(l.broker)}</span>
+        <span class="lc-tag">${esc(l.property)}</span>
+        <span class="lc-tag">${esc(l.date)}</span>
+      </div>
+      ${l.interest ? '<div style="font-size:12px;color:#475569;margin-bottom:4px">'+esc(l.interest)+'</div>' : ''}
+      ${l.source ? '<div style="font-size:11px;color:var(--muted)">Source: '+esc(l.source)+'</div>' : ''}
+      ${notes ? '<div class="lc-notes">'+shortNotes+'</div>' : ''}
+      <div class="lc-actions">
+        ${sysHTML(l)}
+        <button class="lc-abtn" style="background:#DBEAFE;color:#1E40AF" onclick="openModal(${l.id})">Edit</button>
+        <button class="lc-abtn" style="background:#FEE2E2;color:#991B1B" onclick="del(${l.id})">Delete</button>
+        ${l.phone ? '<a href="sms:'+esc(l.phone)+'" class="lc-abtn" style="background:#D1FAE5;color:#065F46;text-decoration:none">Text</a>' : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── ACTIONS ──────────────────────────────
+function upd(id, field, val) {
+  const l = leads.find(x => x.id === id);
+  if (l) l[field] = val;
+}
+
+function toggleSys(id) {
+  const l = leads.find(x => x.id === id);
+  if (l) { l.inSystem = !l.inSystem; render(); }
+}
+
+function del(id) {
+  if (confirm('Remove this lead?')) {
+    leads = leads.filter(l => l.id !== id);
+    render(); flash('Lead removed');
+  }
+}
+
+function editDesktop(id) {
+  editingDesktopId = id; render();
+}
+
+// ─── MODAL (mobile edit) ──────────────────
+function openModal(id) {
+  editingModalId = id;
+  const l = leads.find(x => x.id === id);
+  if (!l) return;
+  document.getElementById('modal-title').textContent = 'Edit: ' + l.name;
+  document.getElementById('m-name').value = l.name || '';
+  document.getElementById('m-phone').value = l.phone || '';
+  document.getElementById('m-email').value = l.email || '';
+  document.getElementById('m-source').value = l.source || '';
+  document.getElementById('m-interest').value = l.interest || '';
+  document.getElementById('m-broker').innerHTML = optionsHTML(BROKERS, l.broker, true);
+  document.getElementById('m-property').innerHTML = optionsHTML(PROPERTIES, l.property, true);
+  document.getElementById('m-status').innerHTML = optionsHTML(Object.keys(STATUS_MAP), l.status, false);
+  document.getElementById('m-date').value = l.date || '';
+  document.getElementById('m-notes').value = l.notes || '';
+  document.getElementById('modal-bg').style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('modal-bg').style.display = 'none';
+  editingModalId = null;
+}
+
+function saveModal() {
+  const l = leads.find(x => x.id === editingModalId);
+  if (!l) return;
+  l.name = document.getElementById('m-name').value;
+  l.phone = document.getElementById('m-phone').value;
+  l.email = document.getElementById('m-email').value;
+  l.source = document.getElementById('m-source').value;
+  l.interest = document.getElementById('m-interest').value;
+  l.broker = document.getElementById('m-broker').value;
+  l.property = document.getElementById('m-property').value;
+  l.status = document.getElementById('m-status').value;
+  l.date = document.getElementById('m-date').value;
+  l.notes = document.getElementById('m-notes').value;
+  closeModal(); render(); flash('Lead updated!');
+}
+
+// ─── INTAKE ──────────────────────────────
+let intakeOpen = false;
+let inputMode = 'text';
+let imageData = null;
+
+function toggleIntake() {
+  intakeOpen = !intakeOpen;
+  document.getElementById('intake-panel').style.display = intakeOpen ? 'block' : 'none';
+  const btn = document.getElementById('btn-toggle-intake');
+  btn.textContent = intakeOpen ? '✕ Close' : '+ Add Lead';
+  btn.classList.toggle('active', intakeOpen);
+}
+
+function setMode(m) {
+  inputMode = m;
+  document.getElementById('tab-text').classList.toggle('on', m === 'text');
+  document.getElementById('tab-screenshot').classList.toggle('on', m === 'screenshot');
+  document.getElementById('mode-text').style.display = m === 'text' ? 'block' : 'none';
+  document.getElementById('mode-screenshot').style.display = m === 'screenshot' ? 'block' : 'none';
+}
+
+function handleFile(file) {
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    imageData = e.target.result;
+    document.getElementById('preview-img').src = imageData;
+    document.getElementById('preview-wrap').style.display = 'block';
+    document.getElementById('drop-zone').style.display = 'none';
+  };
+  r.readAsDataURL(file);
+}
+
+function clearImage() {
+  imageData = null;
+  document.getElementById('preview-wrap').style.display = 'none';
+  document.getElementById('drop-zone').style.display = 'block';
+  document.getElementById('file-input').value = '';
+}
+
+function clearInput() {
+  document.getElementById('input-text').value = '';
+  clearImage();
+}
+
+// Drop zone
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.style.borderColor = 'var(--accent)'; });
+dz.addEventListener('dragleave', () => { dz.style.borderColor = 'var(--border)'; });
+dz.addEventListener('drop', e => { e.preventDefault(); dz.style.borderColor = 'var(--border)'; if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]); });
+
+async function extractLead() {
+  const SYSTEM_PROMPT = `You are a lead extraction assistant for Commercial Equities Group (CEG), a commercial real estate brokerage in Minnesota run by Jeff Salzbrun.
+BROKERS: ${BROKERS.join(", ")}
+PROPERTIES: ${PROPERTIES.join(", ")}
+Extract lead information. Return ONLY a valid JSON array (no markdown, no backticks). Multiple leads = multiple objects.
+[{"name":"","phone":"","email":"","source":"","interest":"","broker":"","property":"","status":"New or Pending or Active","notes":""}]
+Be thorough in notes. Match brokers/properties from lists.`;
+
+  let userContent = [];
+  if (inputMode === 'screenshot' && imageData) {
+    const b64 = imageData.split(',')[1];
+    const mime = (imageData.match(/data:(.*?);/) || [])[1] || 'image/png';
+    userContent = [
+      { type: "image", source: { type: "base64", media_type: mime, data: b64 } },
+      { type: "text", text: "Extract all lead info from this text message screenshot." }
+    ];
+  } else if (inputMode === 'text') {
+    const txt = document.getElementById('input-text').value.trim();
+    if (!txt) { flash('Type or paste something first'); return; }
+    userContent = [{ type: "text", text: "Extract lead info:\n\n" + txt }];
+  } else { flash('Add text or screenshot first'); return; }
+
+  document.getElementById('btn-extract').disabled = true;
+  document.getElementById('loading').style.display = 'block';
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514", max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: "user", content: userContent }]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content.map(c => c.text || '').join('');
+    const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    const arr = Array.isArray(parsed) ? parsed : [parsed];
+    arr.forEach(l => {
+      leads.unshift({
+        id: nextId++, date: today(),
+        name: l.name || '', phone: l.phone || '', email: l.email || '',
+        source: l.source || '', interest: l.interest || '',
+        broker: l.broker || '', property: l.property || '',
+        status: l.status || 'New', notes: l.notes || '', inSystem: false,
+      });
+    });
+    flash(`${arr.length} lead${arr.length > 1 ? 's' : ''} added!`);
+    clearInput(); toggleIntake(); render();
+  } catch (err) {
+    console.error(err);
+    flash('Extraction failed — try rephrasing');
+  }
+  document.getElementById('btn-extract').disabled = false;
+  document.getElementById('loading').style.display = 'none';
+}
+
+// ─── EXPORT ──────────────────────────────
+function exportCSV() {
+  if (!leads.length) { flash('No leads'); return; }
+  const h = ["Date","Name","Phone","Email","Source","Interest","Broker","Property","Status","In System?","Notes"];
+  const rows = leads.map(l => [l.date,l.name,l.phone,l.email,l.source,l.interest,l.broker,l.property,l.status,l.inSystem?'YES':'NO',l.notes]);
+  const csv = [h,...rows].map(r => r.map(c => '"'+(c||'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob = new Blob(['\uFEFF'+csv], { type:'text/csv;charset=utf-8;' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'CEG_Leads_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click(); flash('CSV downloaded!');
+}
+
+function copyAll() {
+  if (!leads.length) return;
+  const h = ["Date","Name","Phone","Source","Interest","Broker","Property","Status","In System?","Notes"].join('\t');
+  const rows = leads.map(l => [l.date,l.name,l.phone,l.source,l.interest,l.broker,l.property,l.status,l.inSystem?'YES':'NO',l.notes].join('\t'));
+  navigator.clipboard.writeText(h+'\n'+rows.join('\n')).then(() => flash('Copied — paste into Excel!'));
+}
+
+// ─── INIT ──────────────────────────────
+render();
+</script>
+</body>
+</html>
